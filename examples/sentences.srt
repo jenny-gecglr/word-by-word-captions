@@ -1,0 +1,7 @@
+1
+00:00:00,000 --> 00:00:01,560
+Nobody warned you about this.
+
+2
+00:00:01,560 --> 00:00:07,000
+The quiet part is where the real damage happens, and almost nobody talks about it.
