@@ -2,10 +2,12 @@
 """Self test for karaoke_ass.py. Builds its own fixtures in a temporary folder.
 
 Every rule is checked twice: the real output must pass, and a deliberately broken
-case must be caught. The render rules need ffmpeg with libass; without it they
-are reported as SKIP and do not count.
+case must be caught. The render rules need ffmpeg and ffprobe with libass. Without
+them they are reported as SKIP, they are NOT counted as passed, and the last line
+says how many were skipped.
 
-Exit code 0 when every rule that ran passed.
+Exit code 0 when every rule that ran passed (also when render rules were skipped);
+1 when a rule failed; 3 with --require-render when render rules were skipped.
 """
 import argparse
 import json
@@ -22,6 +24,7 @@ sys.path.insert(0, HERE)
 import karaoke_ass as K  # noqa: E402
 
 RESULTS = []
+SKIPPED = []
 
 
 def rule(name, good, broken_caught, detail=""):
@@ -166,9 +169,23 @@ def first_word_still(folder, ass_name, early, late):
     return crop(a, w, box) == crop(b, w, box)
 
 
+def render_problem():
+    """Why the render rules cannot run here, or "" when they can."""
+    for tool in ("ffmpeg", "ffprobe"):
+        if not shutil.which(tool):
+            return "%s not found" % tool
+    r = subprocess.run(["ffmpeg", "-hide_banner", "-filters"], capture_output=True, text=True,
+                       encoding="utf-8", errors="replace")
+    if not re.search(r"^\s*\S+\s+ass\s", r.stdout, re.M):
+        return "this ffmpeg has no libass (no 'ass' filter)"
+    return ""
+
+
 def main():
     ap = argparse.ArgumentParser(description="Self test for karaoke_ass.py")
-    ap.parse_args()
+    ap.add_argument("--require-render", action="store_true",
+                    help="exit 3 if the render rules were skipped (use this in automated runs)")
+    args = ap.parse_args()
     tmp = tempfile.mkdtemp(prefix="karaoke_selftest_")
     try:
         raw = ("Nobody warned you about this. But the quiet part is where the real damage happens, "
@@ -279,8 +296,12 @@ def main():
              and split_text(se[4]["text"])[0] == ["Then", "start", "over"] and "estimated" in x.stdout,
              "estimated" not in r.stdout)
 
-        if not shutil.which("ffmpeg"):
-            print("  [SKIP] render rules: ffmpeg not found")
+        problem = render_problem()
+        if problem:
+            for name in ("rendered pixels of the first word do not move",
+                         "--burn renders captions into a video and uses its size"):
+                SKIPPED.append(name)
+                print("  [SKIP] %s: %s" % (name, problem))
         else:
             line = "Still words stay still while the rest of this long sentence arrives".split()
             sw = [{"w": w, "s": float(i), "e": i + 0.8} for i, w in enumerate(line)]
@@ -319,11 +340,15 @@ def main():
         shutil.rmtree(tmp, ignore_errors=True)
 
     passed, total = sum(RESULTS), len(RESULTS)
-    if passed == total:
-        print("SELFTEST OK %d/%d" % (passed, total))
-        return 0
-    print("SELFTEST FAILED %d/%d" % (passed, total))
-    return 1
+    if passed != total:
+        print("SELFTEST FAILED %d/%d" % (passed, total))
+        return 1
+    if SKIPPED:
+        print("SELFTEST OK %d/%d, but %d render rule(s) SKIPPED and not counted: %s"
+              % (passed, total, len(SKIPPED), problem))
+        return 3 if args.require_render else 0
+    print("SELFTEST OK %d/%d" % (passed, total))
+    return 0
 
 
 if __name__ == "__main__":

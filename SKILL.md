@@ -13,7 +13,7 @@ Word-by-word captions: each word appears when it is spoken, earlier words stay w
 |---|---|---|
 | Python 3 | `python --version` | Install Python 3 from python.org |
 | ffmpeg with libass | `ffmpeg -hide_banner -filters` lists `ass` | Install a full ffmpeg build |
-| The script works here | `python ~/.claude/skills/word-by-word-captions/scripts/selftest.py` ends with `SELFTEST OK` | Stop and show the failing lines |
+| The script works here | `python ~/.claude/skills/word-by-word-captions/scripts/selftest.py --require-render` ends with `SELFTEST OK 14/14` and contains no `SKIPPED` | A failed rule: stop and show the failing lines. `SKIPPED` (exit code 3): tell the user the render rules did not run and why, and do not count the check as passed |
 
 ## Steps
 

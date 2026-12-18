@@ -1,24 +1,87 @@
 # word-by-word-captions
 
-![word-by-word-captions](assets/banner.jpg)
+<img src="assets/banner.jpg" alt="word-by-word-captions" width="770">
 
 **Burned-in captions that arrive word by word and never jump around.**
 
-![License: MIT](https://img.shields.io/badge/License-MIT-green) ![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-582377) ![Python](https://img.shields.io/badge/language-Python-1F3026)
-
-## See it in ten seconds
-
-The GIF below was rendered by this script from [examples/words.json](examples/words.json), then cropped to the caption area.
+Each word appears when it is spoken, and the words before it stay exactly where they are. Give it word timings (JSON) or an SRT file, get an ASS subtitle file, and burn it into a video with ffmpeg if you like.
 
 ![Words appearing one by one in a fixed line](examples/demo.gif)
 
+**Needs:** Python 3. ffmpeg and ffprobe, with libass, only for `--burn` and the render tests.
+
+![License: MIT](https://img.shields.io/badge/License-MIT-green) ![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-582377) ![Python](https://img.shields.io/badge/language-Python-1F3026)
+
+## Try it, no video needed
+
+```bash
+git clone https://github.com/jenny-gecglr/word-by-word-captions
+cd word-by-word-captions
+python scripts/karaoke_ass.py --words examples/words.json -o captions.ass
 ```
-$ python scripts/karaoke_ass.py --words examples/words.json -o captions.ass --burn test.mp4
+
+```
+OK: 20 words, 3 sentences, 1920x1080 -> captions.ass
+```
+
+### Burn it into a test video
+
+No video at hand? The first line makes a plain 8 second one with ffmpeg, the second burns the captions into it:
+
+```bash
+ffmpeg -f lavfi -i "color=c=0x23303f:s=1920x1080:r=25:d=8" -pix_fmt yuv420p test.mp4
+python scripts/karaoke_ass.py --words examples/words.json -o captions.ass --burn test.mp4
+```
+
+```
 OK: 20 words, 3 sentences, 1920x1080 -> captions.ass
 OK: burned -> test_captioned.mp4
 ```
 
-The word times in the example come from a speech-to-text run (faster-whisper) on a computer-generated voice. It dropped two full stops, which were added back by hand.
+The GIF above was rendered by this script from [examples/words.json](examples/words.json), then cropped to the caption area. The word times in the example come from a speech-to-text run (faster-whisper) on a computer-generated voice. It dropped two full stops, which were added back by hand.
+
+### Input
+
+Input JSON has one format: `word`, `start`, `end` in seconds. Other key names are refused with a message. These shapes work, including Whisper's `segments`:
+
+```json
+[{"word": "Hello", "start": 0.50, "end": 0.90}]
+{"words": []}
+{"segments": [{"words": []}]}
+```
+
+An SRT with one cue per sentence works too (`--srt`), but then the word times are estimated from character counts.
+
+## Options
+
+| Option | Default | What it does |
+|---|---|---|
+| `--words` / `--srt` | one required | word timing JSON, or sentence SRT (word times are then estimated from character counts) |
+| `-o`, `--output` | required | ASS file to write |
+| `--burn VIDEO` | off | also render the captions into the video (H.264, CRF 18, audio copied) |
+| `--burn-output` | `VIDEO_captioned.mp4` | output video |
+| `--size` | from video, else 1920x1080 | frame size |
+| `--font` | Georgia | font family name |
+| `--fonts-dir` | none | folder with extra font files |
+| `--font-size` | 50 on 1080p | scaled with the shorter side of the frame |
+| `--outline` | 3.2 on 1080p | black outline width |
+| `--colour` | FFFFFF | text colour |
+| `--position` | 74 | height of the line, percent from the top |
+| `--faint` | 0.5 | how faint a new word starts; 0 turns the effect off |
+| `--max-words` | 12 | longest sentence on screen |
+| `--sentence-end` | none | extra sentence-ending characters, for example `;` |
+| `--regular` | off | not bold |
+| `--underline`, `--underline-colour` | off, F2C230 | curved line under each sentence |
+
+Exit codes: `0` done, `1` ffmpeg failed, `2` bad input or option.
+
+## Use it as a Claude Code skill
+
+```bash
+git clone https://github.com/jenny-gecglr/word-by-word-captions ~/.claude/skills/word-by-word-captions
+```
+
+Then ask: *"put word-by-word captions on this video"*. The skill asks you to approve a short test clip before it renders the whole video. See [SKILL.md](SKILL.md).
 
 ## Why this exists
 
@@ -61,60 +124,6 @@ The rules it follows:
 - The bottom of the line stays above 880 px on a 1080 px frame, clear of a video player's progress bar.
 - The text is never edited.
 
-## Quick start
-
-```bash
-git clone https://github.com/jenny-gecglr/word-by-word-captions
-cd word-by-word-captions
-python scripts/karaoke_ass.py --words examples/words.json -o captions.ass
-```
-
-No video at hand? Make a plain one and burn the captions into it:
-
-```bash
-ffmpeg -f lavfi -i "color=c=0x23303f:s=1920x1080:r=25:d=8" -pix_fmt yuv420p test.mp4
-python scripts/karaoke_ass.py --words examples/words.json -o captions.ass --burn test.mp4
-```
-
-Input JSON has one format: `word`, `start`, `end` in seconds. Other key names are refused with a message. These shapes work, including Whisper's `segments`:
-
-```json
-[{"word": "Hello", "start": 0.50, "end": 0.90}]
-{"words": []}
-{"segments": [{"words": []}]}
-```
-
-## Options
-
-| Option | Default | What it does |
-|---|---|---|
-| `--words` / `--srt` | one required | word timing JSON, or sentence SRT (word times are then estimated from character counts) |
-| `-o`, `--output` | required | ASS file to write |
-| `--burn VIDEO` | off | also render the captions into the video (H.264, CRF 18, audio copied) |
-| `--burn-output` | `VIDEO_captioned.mp4` | output video |
-| `--size` | from video, else 1920x1080 | frame size |
-| `--font` | Georgia | font family name |
-| `--fonts-dir` | none | folder with extra font files |
-| `--font-size` | 50 on 1080p | scaled with the shorter side of the frame |
-| `--outline` | 3.2 on 1080p | black outline width |
-| `--colour` | FFFFFF | text colour |
-| `--position` | 74 | height of the line, percent from the top |
-| `--faint` | 0.5 | how faint a new word starts; 0 turns the effect off |
-| `--max-words` | 12 | longest sentence on screen |
-| `--sentence-end` | none | extra sentence-ending characters, for example `;` |
-| `--regular` | off | not bold |
-| `--underline`, `--underline-colour` | off, F2C230 | curved line under each sentence |
-
-Exit codes: `0` done, `1` ffmpeg failed, `2` bad input or option.
-
-## Use it as a Claude Code skill
-
-```bash
-git clone https://github.com/jenny-gecglr/word-by-word-captions ~/.claude/skills/word-by-word-captions
-```
-
-Then ask: *"put word-by-word captions on this video"*. The skill asks you to approve a short test clip before it renders the whole video. See [SKILL.md](SKILL.md).
-
 ## What makes it different
 
 - **Words stay put**, and the self test proves it on rendered pixels: it compares the first word early and late in a sentence, and shows that the naive method fails the same check.
@@ -151,10 +160,16 @@ python scripts/selftest.py
 ```
 
 ```
-SELFTEST OK 13/13
+SELFTEST OK 14/14
 ```
 
-Each rule is checked on real output, and against a deliberately broken case that must be caught.
+Each of the 14 rules is checked on real output, and against a deliberately broken case that must be caught. Two of them render frames with ffmpeg. If ffmpeg, ffprobe or libass is missing, those two are printed as `[SKIP]` and not counted as passed, and the last line says so:
+
+```
+SELFTEST OK 12/12, but 2 render rule(s) SKIPPED and not counted: <reason>
+```
+
+That run still exits with code 0. Add `--require-render` and it exits with code 3 instead; a failed rule always exits with code 1. The workflow in [.github/workflows/selftest.yml](.github/workflows/selftest.yml) installs ffmpeg on Ubuntu and runs `python -X utf8 scripts/selftest.py --require-render` on every push and pull request.
 
 ## FAQ
 
