@@ -111,6 +111,10 @@ def bottom_ok(ev, height):
     return all(split_text(e["text"])[2][1] <= height * K.BOTTOM_LIMIT + 0.5 for e in ev)
 
 
+def LONG(items):
+    return [{"word": x["w"], "start": x["s"], "end": x["e"]} for x in items]
+
+
 def linger_ok(ev, sentences):
     i = 0
     for n, s in enumerate(sentences):
@@ -175,7 +179,7 @@ def main():
             t += 0.4
         jp = os.path.join(tmp, "words.json")
         with open(jp, "w", encoding="utf-8") as f:
-            json.dump(words, f)
+            json.dump(LONG(words), f)
         ap_path = os.path.join(tmp, "out.ass")
         r = run(["--words", jp, "-o", ap_path])
         if r.returncode:
@@ -185,7 +189,7 @@ def main():
         with open(ap_path, encoding="utf-8-sig") as f:
             good = f.read()
         ev = events(good)
-        sentences = K.split_sentences(K.words_from_json(words))
+        sentences = K.split_sentences(K.words_from_json(LONG(words)))
 
         late = [dict(e) for e in ev]
         late[3]["s"] += 0.2
@@ -200,7 +204,7 @@ def main():
         moved[2]["text"] = re.sub(r"\\pos\((\d+),(\d+)\)", r"\\pos(\1,700)", moved[2]["text"])
         rule("one fixed position per sentence", one_position(ev, sentences), not one_position(moved, sentences))
 
-        flat = [K.words_from_json(words)]
+        flat = [K.words_from_json(LONG(words))]
         rule("sentences end at punctuation, none longer than the limit",
              split_ok(sentences, 12) and len(sentences) >= 3, not split_ok(flat, 12))
 
@@ -220,27 +224,34 @@ def main():
              linger_ok(ev, sentences), not linger_ok(stays, sentences))
 
         odd = [{"w": w, "s": i, "e": i + 0.5} for i, w in enumerate(["{braces}", "back\\Nslash", "E-mail,", "NOW"])]
-        odd_ev = events(K.build_ass([K.words_from_json(odd)]))
+        odd_ev = events(K.build_ass([K.words_from_json(LONG(odd))]))
         shown = split_text(odd_ev[-1]["text"])[1]
         plain = [w.replace("\\{", "{").replace("\\}", "}").replace("\u2060", "") for w in shown]
         rule("text is not changed and ASS command characters are escaped",
              plain == [o["w"] for o in odd], "back\\Nslash" not in odd_ev[-1]["text"])
 
-        long_form = [{"word": w["w"], "start": w["s"], "end": w["e"]} for w in words]
+        long_form = LONG(words)
         whisper = {"segments": [{"words": long_form[:7]}, {"words": long_form[7:]}]}
-        variants = [K.words_from_json(x) for x in (long_form, {"words": words}, whisper)]
+        variants = [K.words_from_json(x) for x in (long_form, {"words": long_form}, whisper)]
         try:
             K.words_from_json({"text": "no timings"})
             rejected = False
         except K.CaptionError:
             rejected = True
-        rule("all input shapes give the same words", all(v == K.words_from_json(words) for v in variants), rejected)
+        try:
+            K.words_from_json(words)
+            old_keys = False
+        except K.CaptionError as exc:
+            old_keys = all(k in str(exc) for k in ("word", "start", "end"))
+        rule("old w/s/e keys are refused with a message naming word/start/end", len(K.words_from_json(LONG(words))) == len(words), old_keys)
+        rule("all input shapes give the same words", all(v == K.words_from_json(LONG(words)) for v in variants), rejected)
 
         bad_inputs = {
-            "unsorted": [{"w": "b", "s": 2, "e": 3}, {"w": "a", "s": 1, "e": 2}],
-            "ends early": [{"w": "a", "s": 2, "e": 1}],
-            "no end": [{"w": "a", "s": 1}],
-            "not a number": [{"w": "a", "s": "soon", "e": 1}],
+            "unsorted": [{"word": "b", "start": 2, "end": 3}, {"word": "a", "start": 1, "end": 2}],
+            "ends early": [{"word": "a", "start": 2, "end": 1}],
+            "no end": [{"word": "a", "start": 1}],
+            "not a number": [{"word": "a", "start": "soon", "end": 1}],
+            "old keys": [{"w": "a", "s": 1, "e": 2}],
             "empty": [],
         }
         codes = []
@@ -273,7 +284,7 @@ def main():
         else:
             line = "Still words stay still while the rest of this long sentence arrives".split()
             sw = [{"w": w, "s": float(i), "e": i + 0.8} for i, w in enumerate(line)]
-            sent = [K.words_from_json(sw)]
+            sent = [K.words_from_json(LONG(sw))]
             still = K.build_ass(sent, width=640, height=360, faint=0.0)
             with open(os.path.join(tmp, "still.ass"), "w", encoding="utf-8") as f:
                 f.write(still)

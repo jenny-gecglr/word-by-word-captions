@@ -57,7 +57,7 @@ flowchart LR
 The rules it follows:
 
 - A sentence ends at `. ? ! :` or an ellipsis. Longer than 12 words, it is cut at a comma, or at the limit.
-- After the last word a sentence stays 0.25 s, then fades out over 0.1 s. It never overlaps the next one.
+- After the last word a sentence stays 0.3 s, then fades out over 0.1 s. It never overlaps the next one.
 - The bottom of the line stays above 880 px on a 1080 px frame, clear of a video player's progress bar.
 - The text is never edited.
 
@@ -76,10 +76,9 @@ ffmpeg -f lavfi -i "color=c=0x23303f:s=1920x1080:r=25:d=8" -pix_fmt yuv420p test
 python scripts/karaoke_ass.py --words examples/words.json -o captions.ass --burn test.mp4
 ```
 
-Input JSON can be any of these shapes, including Whisper's `segments`:
+Input JSON has one format: `word`, `start`, `end` in seconds. Other key names are refused with a message. These shapes work, including Whisper's `segments`:
 
 ```json
-[{"w": "Hello", "s": 0.50, "e": 0.90}]
 [{"word": "Hello", "start": 0.50, "end": 0.90}]
 {"words": []}
 {"segments": [{"words": []}]}

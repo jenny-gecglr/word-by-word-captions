@@ -17,7 +17,7 @@ Word-by-word captions: each word appears when it is spoken, earlier words stay w
 
 ## Steps
 
-1. **Find the timings.** Best: word timing JSON from the voice tool or from a speech-to-text run. Fallback: an SRT with one cue per sentence; say clearly that word times will be estimated.
+1. **Find the timings.** Best: word timing JSON from the voice tool or from a speech-to-text run. The one format is `[{"word": "Hello", "start": 0.5, "end": 0.9}]` (seconds); other key names are refused. Fallback: an SRT with one cue per sentence; say clearly that word times will be estimated.
 2. **Check the text.** Sentences are split at punctuation. If the transcript lost its full stops, compare it with the script and ask before adding them. Never reword.
 3. **Make the ASS file.**
    ```bash

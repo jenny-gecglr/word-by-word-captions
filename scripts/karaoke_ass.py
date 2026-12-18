@@ -11,9 +11,8 @@ words that have not been spoken yet are fully transparent. The layout engine
 therefore breaks lines the same way in every event.
 
 Input JSON, any of:
-  [{"w": "Hello", "s": 0.50, "e": 0.90}, ...]
-  [{"word": "Hello", "start": 0.50, "end": 0.90}, ...]
-  {"words": [...]}                       (either key style)
+  [{"word": "Hello", "start": 0.50, "end": 0.90}, ...]   (seconds)
+  {"words": [...]}
   {"segments": [{"words": [...]}, ...]}  (Whisper style)
 
 The text is never changed: case, punctuation and hyphens stay as given.
@@ -28,7 +27,7 @@ import shutil
 import subprocess
 import sys
 
-LINGER = 0.25          # seconds a sentence stays after its last word (keep it <= 0.3)
+LINGER = 0.3           # seconds a sentence stays after its last word (keep it <= 0.3)
 FADE_OUT_MS = 100
 APPEAR_MS = 60         # a new word fades in over this time
 SENTENCE_END = ".?!:…。？！"
@@ -64,11 +63,9 @@ def words_from_json(data):
     for i, item in enumerate(data, 1):
         if not isinstance(item, dict):
             raise CaptionError("word %d is not an object: %r" % (i, item))
-        word = item.get("w", item.get("word"))
-        start = item.get("s", item.get("start"))
-        end = item.get("e", item.get("end"))
+        word, start, end = item.get("word"), item.get("start"), item.get("end")
         if word is None or start is None or end is None:
-            raise CaptionError("word %d needs a word, a start and an end: %r" % (i, item))
+            raise CaptionError('word %d needs the keys "word", "start" and "end" (seconds): %r' % (i, item))
         word = str(word).strip()
         if not word:
             continue
