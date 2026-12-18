@@ -12,7 +12,7 @@ Each word appears when it is spoken, and the words before it stay exactly where 
 
 **Needs:** Python 3. ffmpeg and ffprobe, with libass, only for `--burn` and the render tests.
 
-![License: MIT](https://img.shields.io/badge/License-MIT-green) ![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-582377) ![Python](https://img.shields.io/badge/language-Python-1F3026)
+![License: MIT](https://img.shields.io/badge/License-MIT-green) ![Claude Code skill](https://img.shields.io/badge/Claude_Code-skill-582377) ![Python](https://img.shields.io/badge/language-Python-1F3026) ![Self-test](https://github.com/jenny-gecglr/word-by-word-captions/actions/workflows/selftest.yml/badge.svg)
 
 ## Try it, no video needed
 
