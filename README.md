@@ -4,6 +4,8 @@
 
 **Burned-in captions that arrive word by word and never jump around.**
 
+*Python CLI and Claude Code skill*
+
 Each word appears when it is spoken, and the words before it stay exactly where they are. Give it word timings (JSON) or an SRT file, get an ASS subtitle file, and burn it into a video with ffmpeg if you like.
 
 ![Words appearing one by one in a fixed line](examples/demo.gif)
